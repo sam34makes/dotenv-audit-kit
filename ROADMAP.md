@@ -7,7 +7,7 @@
 - Versioned JSON reports and stable exit codes.
 - CLI, package build, examples, tests, and cross-platform CI.
 
-## Unreleased
+## Shipped in 0.2.0
 
 - pre-commit hook definition (`dotenv-audit`), exercised in CI by a real
   pre-commit installation.

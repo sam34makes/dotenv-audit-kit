@@ -1,10 +1,13 @@
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+from dotenv_audit import __version__
 
 
 class CliTests(unittest.TestCase):
@@ -142,8 +145,17 @@ class CliTests(unittest.TestCase):
 
     def test_help_version_and_usage(self):
         self.assertEqual(self.run_cli("--help").returncode, 0)
-        self.assertIn("0.1.0", self.run_cli("--version").stdout)
+        self.assertIn(__version__, self.run_cli("--version").stdout)
         self.assertEqual(self.run_cli("--format", "unsupported").returncode, 2)
+
+
+class VersionTests(unittest.TestCase):
+    def test_package_and_project_versions_match(self):
+        pyproject = (Path(__file__).resolve().parents[1] / "pyproject.toml").read_text("utf-8")
+        match = re.search(r'^version = "([^"]+)"$', pyproject, re.MULTILINE)
+        self.assertIsNotNone(match)
+        assert match is not None
+        self.assertEqual(match.group(1), __version__)
 
 
 if __name__ == "__main__":
