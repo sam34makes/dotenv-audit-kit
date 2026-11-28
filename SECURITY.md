@@ -1,6 +1,6 @@
 # Security
 
-Only the latest released version is supported. The initial version is 0.1.0.
+Only the latest released version is supported. Security fixes are made on the latest release only.
 
 If you find a way for a normal audit report to disclose a value or execute input,
 please report it with synthetic data. Use GitHub's private vulnerability report
