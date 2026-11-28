@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 — 2026-11-28
 
 - Add a `dotenv-audit` pre-commit hook (`.pre-commit-hooks.yaml`), tested in CI
   against a real pre-commit install, including post-merge/post-checkout usage docs.

@@ -79,13 +79,14 @@ repository, with no PyPI release needed. Add this to `.pre-commit-config.yaml`:
 ```yaml
 repos:
   - repo: https://github.com/sam34makes/dotenv-audit-kit
-    rev: <commit SHA or release tag>
+    rev: v0.2.0
     hooks:
       - id: dotenv-audit
         args: [--allow-missing-env]
 ```
 
-Pin `rev` to an immutable commit SHA or release tag, not a branch name.
+Pin `rev` to a release tag or commit SHA, not a branch name; `pre-commit autoupdate`
+moves it to the newest tag.
 The hook does not receive filenames; it always checks `.env` against
 `.env.example` (pass `--env` / `--example` in `args` for other paths).
 
@@ -172,7 +173,7 @@ python -m build
 See [CONTRIBUTING.md](CONTRIBUTING.md), [ROADMAP.md](ROADMAP.md), and
 [SECURITY.md](SECURITY.md). Small bug reports with fake input files are welcome.
 
-Version **0.1.0** is an initial alpha. The project is independently maintained
+Version **0.2.0** is an alpha; see the [changelog](CHANGELOG.md). The project is independently maintained
 by [sam34makes](https://github.com/sam34makes).
 
 ## License
