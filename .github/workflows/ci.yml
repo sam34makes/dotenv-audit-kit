@@ -50,3 +50,55 @@ jobs:
       - run: mypy
       - run: python -m build
       - run: python scripts/smoke_wheel.py
+
+  pre-commit-hook:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'pre-commit>=4.7,<5'
+      - name: Install the hook from this checkout into a demo repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          rev="$(git rev-parse HEAD)"
+          demo="$RUNNER_TEMP/hook-demo"
+          mkdir "$demo"
+          cd "$demo"
+          git init -q
+          printf 'HOST=localhost\nTOKEN=\n' > .env.example
+          cat > .pre-commit-config.yaml <<CONFIG
+          repos:
+            - repo: $GITHUB_WORKSPACE
+              rev: $rev
+              hooks:
+                - id: dotenv-audit
+                  args: [--allow-missing-env, --check-empty]
+          CONFIG
+          git add .env.example .pre-commit-config.yaml
+
+          echo "No .env yet: the hook must skip."
+          pre-commit run dotenv-audit --all-files
+
+          echo "Matching .env: the hook must pass."
+          printf 'HOST=fake-host-value\nTOKEN=fake-token-value\n' > .env
+          pre-commit run dotenv-audit --all-files
+
+          echo "Drifted .env: the hook must fail without printing values."
+          printf 'HOST=fake-host-value\n' > .env
+          if pre-commit run dotenv-audit --all-files > out.txt 2>&1; then
+            cat out.txt
+            echo "Expected the hook to fail on a missing key." >&2
+            exit 1
+          fi
+          cat out.txt
+          grep -q 'missing-key' out.txt
+          if grep -q 'fake-host-value' out.txt; then
+            echo "A value appeared in hook output." >&2
+            exit 1
+          fi

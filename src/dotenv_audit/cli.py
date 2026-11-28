@@ -25,6 +25,42 @@ def _print_text(report: Report) -> None:
     print(f"{'PASS' if report.ok else 'FAIL'}: {errors} {error_label}, {warnings} {warning_label}.")
 
 
+def _input_error(source: str, error_name: str, output_format: str) -> int:
+    message = f"Unable to read {source} file ({error_name})."
+    if output_format == "json":
+        print(
+            json.dumps(
+                {
+                    "schema_version": 1,
+                    "ok": False,
+                    "error": {"code": "input-error", "source": source, "message": message},
+                }
+            )
+        )
+    else:
+        print(f"ERROR [{source}] [input-error]: {message}", file=sys.stderr)
+    return 2
+
+
+def _print_skip(output_format: str) -> None:
+    message = "Env file not found; audit skipped (--allow-missing-env)."
+    if output_format == "json":
+        print(
+            json.dumps(
+                {
+                    "schema_version": 1,
+                    "ok": True,
+                    "skipped": {"source": "env", "reason": "not-found", "message": message},
+                    "summary": {"errors": 0, "warnings": 0},
+                    "findings": [],
+                },
+                indent=2,
+            )
+        )
+    else:
+        print(f"SKIP: {message}")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="dotenv-audit",
@@ -45,6 +81,11 @@ def main(argv: list[str] | None = None) -> int:
         "--check-empty", action="store_true", help="fail when a required key has an empty value"
     )
     parser.add_argument(
+        "--allow-missing-env",
+        action="store_true",
+        help="exit 0 with a skip notice when the env file does not exist",
+    )
+    parser.add_argument(
         "--format", choices=("text", "json"), default="text", help="report format (default: text)"
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
@@ -54,22 +95,14 @@ def main(argv: list[str] | None = None) -> int:
     for source, path in (("example", args.example), ("env", args.env)):
         try:
             contents[source] = path.read_text(encoding="utf-8-sig")
+        except FileNotFoundError:
+            if source == "env" and args.allow_missing_env:
+                _print_skip(args.format)
+                return 0
+            return _input_error(source, "FileNotFoundError", args.format)
         except (OSError, UnicodeError) as error:
             # Exception text may contain source bytes or sensitive filenames.
-            message = f"Unable to read {source} file ({type(error).__name__})."
-            if args.format == "json":
-                print(
-                    json.dumps(
-                        {
-                            "schema_version": 1,
-                            "ok": False,
-                            "error": {"code": "input-error", "source": source, "message": message},
-                        }
-                    )
-                )
-            else:
-                print(f"ERROR [{source}] [input-error]: {message}", file=sys.stderr)
-            return 2
+            return _input_error(source, type(error).__name__, args.format)
 
     report = audit(
         contents["example"], contents["env"], strict=args.strict, check_empty=args.check_empty
