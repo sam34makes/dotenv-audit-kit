@@ -7,13 +7,18 @@
 - Versioned JSON reports and stable exit codes.
 - CLI, package build, examples, tests, and cross-platform CI.
 
+## Unreleased
+
+- pre-commit hook definition (`dotenv-audit`), exercised in CI by a real
+  pre-commit installation.
+- `--allow-missing-env` so the hook can skip machines without a `.env`.
+
 ## Candidates for the next release
 
 - Add fixture-based compatibility tests against common dotenv conventions,
   documenting differences before extending the parser.
 - Add an optional `--ignore-key` flag for intentional local-only variables.
   Ignored keys must not hide malformed lines or duplicate definitions.
-- Provide a pre-commit hook definition with usage examples and tests.
 
 ## Before a PyPI release
 

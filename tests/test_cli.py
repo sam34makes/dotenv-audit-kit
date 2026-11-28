@@ -75,6 +75,33 @@ class CliTests(unittest.TestCase):
         self.assertEqual(json.loads(result.stdout)["error"]["code"], "input-error")
         self.assertFalse(result.stderr)
 
+    def test_allow_missing_env_skips_only_a_missing_env_file(self):
+        self.env_file.unlink()
+        result = self.run_cli("--allow-missing-env")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("SKIP", result.stdout)
+        data = json.loads(self.run_cli("--allow-missing-env", "--format", "json").stdout)
+        self.assertTrue(data["ok"])
+        self.assertEqual(data["skipped"]["reason"], "not-found")
+        self.assertEqual(data["findings"], [])
+
+    def test_allow_missing_env_still_requires_the_example(self):
+        self.example.unlink()
+        result = self.run_cli("--allow-missing-env")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("[example] [input-error]", result.stderr)
+
+    def test_allow_missing_env_does_not_hide_unreadable_env(self):
+        result = self.run_cli("--allow-missing-env", "--env", str(self.root))
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("input-error", result.stderr)
+
+    def test_allow_missing_env_still_audits_an_existing_env(self):
+        self.env_file.write_text("HOST=x\n", encoding="utf-8")
+        result = self.run_cli("--allow-missing-env")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("missing-key", result.stdout)
+
     def test_invalid_utf8_does_not_leak_bytes(self):
         self.env_file.write_bytes(b"TOKEN=very-secret-value\xff")
         result = self.run_cli()

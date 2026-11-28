@@ -1,0 +1,8 @@
+- id: dotenv-audit
+  name: dotenv-audit
+  description: Compare .env keys with .env.example without printing values.
+  entry: dotenv-audit
+  language: python
+  pass_filenames: false
+  always_run: true
+  stages: [pre-commit, pre-push, post-checkout, post-merge, manual]

@@ -58,6 +58,7 @@ python -m dotenv_audit --help
 | `--env PATH` | File being checked; defaults to `.env` |
 | `--strict` | Treat unexpected keys as errors instead of warnings |
 | `--check-empty` | Fail when a required key has an empty value |
+| `--allow-missing-env` | Exit 0 with a skip notice when the env file does not exist |
 | `--format text\|json` | Report format; defaults to text |
 | `--version` | Print the installed version |
 
@@ -69,6 +70,38 @@ Exit codes: **0** no errors (warnings allowed), **1** audit findings, **2** inpu
 or command usage error. In text mode, input errors go to stderr; audit reports
 go to stdout. In JSON mode, audit reports and input errors go to stdout.
 Argparse usage errors and help/version output retain their normal text format.
+
+## Use it as a pre-commit hook
+
+[pre-commit](https://pre-commit.com) can install the CLI straight from this
+repository, with no PyPI release needed. Add this to `.pre-commit-config.yaml`:
+
+```yaml
+repos:
+  - repo: https://github.com/sam34makes/dotenv-audit-kit
+    rev: <commit SHA or release tag>
+    hooks:
+      - id: dotenv-audit
+        args: [--allow-missing-env]
+```
+
+Pin `rev` to an immutable commit SHA or release tag, not a branch name.
+The hook does not receive filenames; it always checks `.env` against
+`.env.example` (pass `--env` / `--example` in `args` for other paths).
+
+`--allow-missing-env` keeps the hook from blocking commits on machines or CI
+runners that have no `.env`. A missing `.env.example`, an unreadable `.env`, or
+any audit error still fails.
+
+The most useful moment to run it is often right after `git pull`, when a
+teammate has added a key to `.env.example` that your `.env` does not have yet:
+
+```sh
+pre-commit install --hook-type pre-commit --hook-type post-merge --hook-type post-checkout
+```
+
+Post-merge and post-checkout hooks cannot undo the pull; they print the
+findings so you can fix `.env` before starting the app.
 
 ## JSON for CI
 
@@ -89,6 +122,10 @@ Argparse usage errors and help/version output retain their normal text format.
   ]
 }
 ```
+
+With `--allow-missing-env` and no env file, the report is
+`{"schema_version": 1, "ok": true, "skipped": {"source": "env", "reason": "not-found", ...}, ...}`
+with an empty `findings` list.
 
 An unreadable file produces `{"schema_version": 1, "ok": false, "error": {...}}`
 with error fields `code`, `source`, and `message`, and exits with 2.
