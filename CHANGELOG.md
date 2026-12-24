@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Show actionable, path-free messages when the env or example file is missing.
+
 ## 0.2.0 — 2026-11-28
 
 - Add a `dotenv-audit` pre-commit hook (`.pre-commit-hooks.yaml`), tested in CI
