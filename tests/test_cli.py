@@ -78,6 +78,38 @@ class CliTests(unittest.TestCase):
         self.assertEqual(json.loads(result.stdout)["error"]["code"], "input-error")
         self.assertFalse(result.stderr)
 
+    def test_missing_env_and_example_messages_are_actionable_and_path_free(self):
+        cases = (
+            (
+                "env",
+                ("--env", str(self.root / "private-env-path")),
+                "Env file not found. Create it from the example file, or use --env PATH.",
+            ),
+            (
+                "example",
+                ("--example", str(self.root / "private-example-path")),
+                "Example file not found. Create it, or use --example PATH.",
+            ),
+        )
+        for source, path_args, message in cases:
+            for output_format in ("text", "json"):
+                with self.subTest(source=source, output_format=output_format):
+                    result = self.run_cli(*path_args, "--format", output_format)
+                    self.assertEqual(result.returncode, 2)
+                    self.assertNotIn(path_args[1], result.stdout + result.stderr)
+                    if output_format == "json":
+                        data = json.loads(result.stdout)
+                        self.assertEqual(
+                            data["error"],
+                            {"code": "input-error", "source": source, "message": message},
+                        )
+                        self.assertFalse(result.stderr)
+                    else:
+                        self.assertEqual(
+                            result.stderr, f"ERROR [{source}] [input-error]: {message}\n"
+                        )
+                        self.assertFalse(result.stdout)
+
     def test_allow_missing_env_skips_only_a_missing_env_file(self):
         self.env_file.unlink()
         result = self.run_cli("--allow-missing-env")
