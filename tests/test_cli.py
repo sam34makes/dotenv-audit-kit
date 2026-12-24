@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -8,6 +9,22 @@ import unittest
 from pathlib import Path
 
 from dotenv_audit import __version__
+
+REPO = Path(__file__).resolve().parents[1]
+
+
+def run_cli(cwd, *args):
+    environment = os.environ.copy()
+    environment["PYTHONPATH"] = str(REPO / "src")
+    environment["PYTHONIOENCODING"] = "utf-8"
+    return subprocess.run(
+        [sys.executable, "-m", "dotenv_audit", *args],
+        cwd=cwd,
+        env=environment,
+        capture_output=True,
+        encoding="utf-8",  # Also turns Windows CRLF output into LF.
+        check=False,
+    )
 
 
 class CliTests(unittest.TestCase):
@@ -28,16 +45,7 @@ class CliTests(unittest.TestCase):
         self.env_file.write_text("HOST=prod\nTOKEN=very-secret-value\n", encoding="utf-8")
 
     def run_cli(self, *args):
-        environment = os.environ.copy()
-        environment["PYTHONPATH"] = str(Path(__file__).resolve().parents[1] / "src")
-        return subprocess.run(
-            [sys.executable, "-m", "dotenv_audit", *args],
-            cwd=self.root,
-            env=environment,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        return run_cli(self.root, *args)
 
     def test_defaults_pass_and_never_print_values(self):
         result = self.run_cli()
@@ -70,6 +78,45 @@ class CliTests(unittest.TestCase):
         result = self.run_cli()
         self.assertEqual(result.returncode, 0)
         self.assertIn("WARNING", result.stdout)
+
+    def test_ignore_key_is_repeatable_in_default_and_strict_mode(self):
+        self.env_file.write_text("HOST=x\nTOKEN=x\nONE=x\nTWO=x\n", encoding="utf-8")
+        for mode in ([], ["--strict"]):
+            with self.subTest(mode=mode):
+                result = self.run_cli(*mode, "--ignore-key", "ONE", "--ignore-key=TWO")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout, "PASS: 0 errors, 0 warnings.\n")
+
+    def test_ignore_key_leaves_the_json_schema_unchanged(self):
+        self.env_file.write_text("HOST=x\nTOKEN=x\nEXTRA=x\n", encoding="utf-8")
+        result = self.run_cli("--format", "json", "--ignore-key", "EXTRA")
+        self.assertEqual(
+            json.loads(result.stdout),
+            {
+                "schema_version": 1,
+                "ok": True,
+                "summary": {"errors": 0, "warnings": 0},
+                "findings": [],
+            },
+        )
+
+    def test_invalid_ignore_key_is_a_usage_error_that_does_not_echo_it(self):
+        for argument in (
+            "EXTRA=hunter2",
+            "hunter2-key",
+            "2hunter2",
+            "hunter2 ",
+            "hunter2\n",
+            "hunter2É",
+            "-hunter2",
+            "",
+        ):
+            for args in (["--ignore-key", argument], [f"--ignore-key={argument}"]):
+                with self.subTest(args=args):
+                    result = self.run_cli(*args)
+                    self.assertEqual(result.returncode, 2)
+                    self.assertIn("argument --ignore-key: expected ", result.stderr)
+                    self.assertNotIn("hunter2", result.stdout + result.stderr)
 
     def test_missing_input_returns_two_with_json_error(self):
         self.env_file.unlink()
@@ -149,9 +196,33 @@ class CliTests(unittest.TestCase):
         self.assertEqual(self.run_cli("--format", "unsupported").returncode, 2)
 
 
+class ReadmeTests(unittest.TestCase):
+    def test_example_commands_print_the_documented_output(self):
+        readme = (REPO / "README.md").read_text(encoding="utf-8")
+        examples = re.findall(
+            r"^dotenv-audit ([^\n]+)\n```\n\n```text\n(.*?)^```$", readme, re.MULTILINE | re.DOTALL
+        )
+        # Every text block must be matched, so a new or reformatted one cannot go unchecked.
+        self.assertEqual(len(examples), readme.count("```text"))
+        exit_codes = {}
+        for arguments, documented in examples:
+            with self.subTest(arguments=arguments):
+                result = run_cli(REPO, *shlex.split(arguments))
+                exit_codes[arguments] = result.returncode
+                self.assertEqual(result.stdout, documented)
+                self.assertEqual(result.stderr, "")
+        self.assertEqual(
+            exit_codes,
+            {
+                "--example examples/.env.example --env examples/complete.env": 0,
+                "--example examples/.env.example --env examples/drift.env --check-empty": 1,
+            },
+        )
+
+
 class VersionTests(unittest.TestCase):
     def test_package_and_project_versions_match(self):
-        pyproject = (Path(__file__).resolve().parents[1] / "pyproject.toml").read_text("utf-8")
+        pyproject = (REPO / "pyproject.toml").read_text("utf-8")
         match = re.search(r'^version = "([^"]+)"$', pyproject, re.MULTILINE)
         self.assertIsNotNone(match)
         assert match is not None

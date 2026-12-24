@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass, field
 from typing import Literal
 
 Severity = Literal["error", "warning"]
-_ASSIGNMENT = re.compile(r"(?:export[ \t]+)?([A-Za-z_][A-Za-z0-9_]*)[ \t]*=(.*)")
+KEY_PATTERN = r"[A-Za-z_][A-Za-z0-9_]*"
+_ASSIGNMENT = re.compile(rf"(?:export[ \t]+)?({KEY_PATTERN})[ \t]*=(.*)")
 
 
 @dataclass(frozen=True)
@@ -135,8 +137,13 @@ def audit(
     *,
     strict: bool = False,
     check_empty: bool = False,
+    ignore_keys: Iterable[str] = (),
 ) -> Report:
-    """Compare key sets; never compare, expand, execute, or return values."""
+    """Compare key sets; never compare, expand, execute, or return values.
+
+    `ignore_keys` suppresses only `unexpected-key` findings, by exact name. A key
+    declared in the example stays required even if it is also ignored.
+    """
     expected = parse(example, "example")
     actual = parse(env, "env")
     report = Report(expected.findings + actual.findings)
@@ -162,7 +169,7 @@ def audit(
                 key,
             )
         )
-    for key in sorted(actual.entries.keys() - expected.entries.keys()):
+    for key in sorted((actual.entries.keys() - expected.entries.keys()).difference(ignore_keys)):
         report.findings.append(
             Finding(
                 "unexpected-key",

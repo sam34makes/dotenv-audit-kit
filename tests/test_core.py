@@ -117,6 +117,43 @@ class AuditTests(unittest.TestCase):
         self.assertFalse(strict.ok)
         self.assertEqual(strict.findings[0].severity, "error")
 
+    def test_ignored_keys_suppress_only_the_exact_unexpected_key(self):
+        for strict in (False, True):
+            with self.subTest(strict=strict):
+                report = audit(
+                    "A=1", "A=1\nEXTRA=2\nextra=3\nEXTRA_2=4", strict=strict, ignore_keys=["EXTRA"]
+                )
+                self.assertEqual(
+                    [(f.code, f.key) for f in report.findings],
+                    [("unexpected-key", "EXTRA_2"), ("unexpected-key", "extra")],
+                )
+                self.assertEqual(report.ok, not strict)
+
+    def test_ignored_keys_do_not_hide_malformed_lines(self):
+        for env, code in [("A=1\nEXTRA", "invalid-line"), ('A=1\nEXTRA="open', "invalid-value")]:
+            with self.subTest(env=env):
+                report = audit("A=1", env, ignore_keys=["EXTRA"])
+                self.assertEqual([f.code for f in report.findings], [code])
+                self.assertFalse(report.ok)
+
+    def test_ignored_keys_do_not_hide_duplicates(self):
+        for example, env, source in [
+            ("A=1", "A=1\nEXTRA=1\nEXTRA=2", "env"),
+            ("A=1\nA=2", "A=1", "example"),
+        ]:
+            with self.subTest(source=source):
+                report = audit(example, env, ignore_keys=["A", "EXTRA"])
+                self.assertEqual(
+                    [(f.code, f.source) for f in report.findings], [("duplicate-key", source)]
+                )
+                self.assertFalse(report.ok)
+
+    def test_ignored_keys_declared_in_the_example_stay_required(self):
+        missing = audit("A=\nB=", "A=1", ignore_keys=["B"])
+        self.assertEqual([(f.code, f.key) for f in missing.findings], [("missing-key", "B")])
+        empty = audit("A=\nB=", "A=1\nB=", check_empty=True, ignore_keys=["B"])
+        self.assertEqual([(f.code, f.key) for f in empty.findings], [("empty-value", "B")])
+
     def test_empty_check_is_optional_and_only_checks_required_keys(self):
         self.assertTrue(audit("A=", "A=").ok)
         report = audit("A=", "A=\nEXTRA=", check_empty=True)

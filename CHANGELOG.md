@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Add a repeatable `--ignore-key KEY` (and `ignore_keys` in `audit()`) for
+  intentional local-only variables. It hides only the `unexpected-key` finding;
+  a key declared in the example file stays required.
+- Test the README example commands against their documented output.
+
 ## 0.2.0 — 2026-11-28
 
 - Add a `dotenv-audit` pre-commit hook (`.pre-commit-hooks.yaml`), tested in CI
