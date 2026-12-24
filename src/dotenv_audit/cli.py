@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
 from dotenv_audit import __version__
-from dotenv_audit.core import Report, audit
+from dotenv_audit.core import KEY_PATTERN, Report, audit
 
 
 def _print_text(report: Report) -> None:
@@ -61,6 +62,13 @@ def _print_skip(output_format: str) -> None:
         print(f"SKIP: {message}")
 
 
+def _key_name(argument: str) -> str:
+    if re.fullmatch(KEY_PATTERN, argument) is None:
+        # Never echo the argument: someone may paste KEY=secret by mistake.
+        raise argparse.ArgumentTypeError("expected an ASCII identifier key name without a value")
+    return argument
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="dotenv-audit",
@@ -79,6 +87,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--strict", action="store_true", help="fail on unexpected keys")
     parser.add_argument(
         "--check-empty", action="store_true", help="fail when a required key has an empty value"
+    )
+    parser.add_argument(
+        "--ignore-key",
+        action="append",
+        default=[],
+        type=_key_name,
+        metavar="KEY",
+        help="do not report KEY as unexpected; repeatable",
     )
     parser.add_argument(
         "--allow-missing-env",
@@ -105,7 +121,11 @@ def main(argv: list[str] | None = None) -> int:
             return _input_error(source, type(error).__name__, args.format)
 
     report = audit(
-        contents["example"], contents["env"], strict=args.strict, check_empty=args.check_empty
+        contents["example"],
+        contents["env"],
+        strict=args.strict,
+        check_empty=args.check_empty,
+        ignore_keys=args.ignore_key,
     )
     if args.format == "json":
         print(json.dumps(report.to_dict(), indent=2))
