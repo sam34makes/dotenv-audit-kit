@@ -13,12 +13,15 @@
   pre-commit installation.
 - `--allow-missing-env` so the hook can skip machines without a `.env`.
 
+## Done, not yet released
+
+- Repeatable `--ignore-key` flag for intentional local-only variables. Ignored
+  keys do not hide malformed lines or duplicate definitions.
+
 ## Candidates for the next release
 
 - Add fixture-based compatibility tests against common dotenv conventions,
   documenting differences before extending the parser.
-- Add an optional `--ignore-key` flag for intentional local-only variables.
-  Ignored keys must not hide malformed lines or duplicate definitions.
 
 ## Before a PyPI release
 
