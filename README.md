@@ -91,8 +91,9 @@ The hook does not receive filenames; it always checks `.env` against
 `.env.example` (pass `--env` / `--example` in `args` for other paths).
 
 `--allow-missing-env` keeps the hook from blocking commits on machines or CI
-runners that have no `.env`. A missing `.env.example`, an unreadable `.env`, or
-any audit error still fails.
+runners that have no `.env`. The example file is still checked: a missing, empty or
+malformed `.env.example`, or one with duplicate keys, fails. So do an unreadable
+`.env` and any audit error.
 
 The most useful moment to run it is often right after `git pull`, when a
 teammate has added a key to `.env.example` that your `.env` does not have yet:
@@ -158,6 +159,23 @@ The CLI makes no network calls, changes no files, and never includes values or
 raw source lines in reports. Files are read into memory for parsing; returned
 objects retain only key names, line numbers, and emptiness metadata. Key names
 can still reveal application details. This is not a secret scanner.
+
+One case to know about: if part of an unquoted secret slips onto its own line and
+looks like `text=`, that text is read as a key name and printed. Lines ending in
+`==`, as padded base64 often does, are rejected without printing them. Keep values
+on one line, in quotes.
+
+## Similar tools
+
+- [dotenv-linter](https://github.com/dotenv-linter/dotenv-linter) (Rust) checks and
+  fixes style problems in `.env` files, and its `diff` command lists keys missing
+  between files. Choose it if you want a linter with automatic fixes.
+- [dotenv-safe](https://github.com/rolodato/dotenv-safe) (Node.js) checks for missing
+  variables while your app starts, including variables set outside `.env`.
+
+This tool is for a check before the app starts, in projects that already have
+Python. It compares both files in one run, returns versioned JSON, and never changes
+your files.
 
 ## Develop and contribute
 

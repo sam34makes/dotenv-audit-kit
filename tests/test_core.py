@@ -19,6 +19,12 @@ class ParserTests(unittest.TestCase):
         self.assertNotIn("PRIVATE_VALUE", repr(document))
         self.assertEqual(document.entries, {})
 
+    def test_padded_base64_line_is_not_reported_as_a_key_name(self):
+        report = audit("KEY=", "KEY=\nc3VwZXJzZWNyZXQhIQ==")
+        self.assertFalse(report.ok)
+        self.assertEqual([f.code for f in report.findings], ["invalid-line"])
+        self.assertNotIn("c3VwZXJzZWNyZXQhIQ", repr(report.to_dict()))
+
     def test_comments_export_whitespace_bom_and_crlf(self):
         document = parse('\ufeff# comment\r\n export PORT = 8000\r\nNAME="a # b"\r\n', "env")
         self.assertEqual(set(document.entries), {"PORT", "NAME"})
