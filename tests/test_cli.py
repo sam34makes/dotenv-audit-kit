@@ -71,6 +71,22 @@ class CliTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
         self.assertIn("WARNING", result.stdout)
 
+    def test_allow_missing_env_still_checks_the_example(self):
+        self.env_file.unlink(missing_ok=True)
+        for example, code in (
+            ("HOST=\nHOST=\n", "duplicate-key"),
+            ("HOST=\nnot an assignment\n", "invalid-line"),
+            ("# no keys\n", "empty-example"),
+        ):
+            with self.subTest(code=code):
+                self.example.write_text(example, encoding="utf-8")
+                result = self.run_cli("--allow-missing-env", "--format", "json")
+                self.assertEqual(result.returncode, 1)
+                report = json.loads(result.stdout)
+                self.assertFalse(report["ok"])
+                self.assertEqual([f["code"] for f in report["findings"]], [code])
+                self.assertEqual(self.run_cli("--allow-missing-env").returncode, 1)
+
     def test_missing_input_returns_two_with_json_error(self):
         self.env_file.unlink()
         result = self.run_cli("--format", "json")

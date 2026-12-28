@@ -86,7 +86,9 @@ def parse(text: str, source: str) -> Document:
         if not line or line.startswith("#"):
             continue
         match = _ASSIGNMENT.fullmatch(line)
-        if match is None:
+        # A line such as c2VjcmV0cw== is far more likely to be a stray piece of a
+        # base64 value than a key set to "=", so its text is never used as a key.
+        if match is None or match.group(2).strip() == "=":
             document.findings.append(
                 Finding(
                     "invalid-line",
@@ -129,6 +131,21 @@ def parse(text: str, source: str) -> Document:
     return document
 
 
+def audit_example(example: str) -> Report:
+    """Check the example file on its own, for when there is no env file."""
+    document = parse(example, "example")
+    report = Report(document.findings)
+    if not document.entries and not document.findings:
+        report.findings.append(_empty_example())
+    return report
+
+
+def _empty_example() -> Finding:
+    return Finding(
+        "empty-example", "error", "example", "Example file must define at least one key."
+    )
+
+
 def audit(
     example: str,
     env: str,
@@ -144,14 +161,7 @@ def audit(
         # Neither absence nor unexpectedness is reliable after a syntax error.
         return report
     if not expected.entries:
-        report.findings.append(
-            Finding(
-                "empty-example",
-                "error",
-                "example",
-                "Example file must define at least one key.",
-            )
-        )
+        report.findings.append(_empty_example())
     for key in sorted(expected.entries.keys() - actual.entries.keys()):
         report.findings.append(
             Finding(
