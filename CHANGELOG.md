@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add a repeatable `--ignore-key KEY` (and `ignore_keys` in `audit()`) for
+  intentional local-only variables. It hides only the `unexpected-key` finding;
+  a key declared in the example file stays required.
+- Test the README example commands against their documented output.
 - Show actionable, path-free messages when the env or example file is missing.
 
 ## 0.2.0 — 2026-11-28

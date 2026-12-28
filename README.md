@@ -58,6 +58,7 @@ python -m dotenv_audit --help
 | `--env PATH` | File being checked; defaults to `.env` |
 | `--strict` | Treat unexpected keys as errors instead of warnings |
 | `--check-empty` | Fail when a required key has an empty value |
+| `--ignore-key KEY` | Do not report `KEY` as unexpected; repeat for more keys |
 | `--allow-missing-env` | Exit 0 with a skip notice when the env file does not exist |
 | `--format text\|json` | Report format; defaults to text |
 | `--version` | Print the installed version |
@@ -65,6 +66,17 @@ python -m dotenv_audit --help
 Missing keys, duplicate definitions in **either file**, and malformed lines are
 always errors. An empty or comment-only template is an error. Values in the
 template describe the keys; they are not compared with the target values.
+
+Use `--ignore-key` for variables that intentionally exist only in your local file:
+
+```sh
+dotenv-audit --strict --ignore-key DEBUG_TOOLBAR --ignore-key LOCAL_PROXY
+```
+
+It matches the exact, case-sensitive key name and hides only the unexpected-key
+finding. Malformed lines and duplicate definitions are still errors, and a key
+that is also declared in the example file stays required. Pass only the name: an
+invalid name such as `KEY=value` is a usage error that does not repeat your input.
 
 Exit codes: **0** no errors (warnings allowed), **1** audit findings, **2** input
 or command usage error. In text mode, input errors go to stderr; audit reports
