@@ -91,7 +91,7 @@ repository, with no PyPI release needed. Add this to `.pre-commit-config.yaml`:
 ```yaml
 repos:
   - repo: https://github.com/sam34makes/dotenv-audit-kit
-    rev: v0.2.0
+    rev: v0.3.0
     hooks:
       - id: dotenv-audit
         args: [--allow-missing-env]
@@ -203,7 +203,7 @@ python -m build
 See [CONTRIBUTING.md](CONTRIBUTING.md), [ROADMAP.md](ROADMAP.md), and
 [SECURITY.md](SECURITY.md). Small bug reports with fake input files are welcome.
 
-Version **0.2.0** is an alpha; see the [changelog](CHANGELOG.md). The project is independently maintained
+Version **0.3.0** is an alpha; see the [changelog](CHANGELOG.md). The project is independently maintained
 by [sam34makes](https://github.com/sam34makes).
 
 ## License

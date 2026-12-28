@@ -13,10 +13,12 @@
   pre-commit installation.
 - `--allow-missing-env` so the hook can skip machines without a `.env`.
 
-## Done, not yet released
+## Shipped in 0.3.0
 
 - Repeatable `--ignore-key` flag for intentional local-only variables. Ignored
   keys do not hide malformed lines or duplicate definitions.
+- `--allow-missing-env` checks the example file even without a `.env`.
+- Clearer messages for a missing env or example file.
 
 ## Candidates for the next release
 
