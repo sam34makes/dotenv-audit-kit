@@ -26,7 +26,13 @@ def _print_text(report: Report) -> None:
 
 
 def _input_error(source: str, error_name: str, output_format: str) -> int:
-    message = f"Unable to read {source} file ({error_name})."
+    if error_name == "FileNotFoundError":
+        message = {
+            "env": "Env file not found. Create it from the example file, or use --env PATH.",
+            "example": "Example file not found. Create it, or use --example PATH.",
+        }[source]
+    else:
+        message = f"Unable to read {source} file ({error_name})."
     if output_format == "json":
         print(
             json.dumps(
