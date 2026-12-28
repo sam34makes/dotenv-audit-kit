@@ -1,6 +1,6 @@
 # Security
 
-Only the latest released version is supported. Security fixes are made on the latest release only.
+Only the latest release gets security fixes.
 
 If you find a way for a normal audit report to disclose a value or execute input,
 please report it with synthetic data. Use GitHub's private vulnerability report

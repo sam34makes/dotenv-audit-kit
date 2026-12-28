@@ -276,6 +276,11 @@ class VersionTests(unittest.TestCase):
         assert match is not None
         self.assertEqual(match.group(1), __version__)
 
+    def test_readme_pins_the_current_version(self):
+        readme = (REPO / "README.md").read_text(encoding="utf-8")
+        pins = re.findall(r"(?:dotenv-audit-kit@|rev: )v([0-9.]+)", readme)
+        self.assertEqual(pins, [__version__, __version__])
+
 
 if __name__ == "__main__":
     unittest.main()
