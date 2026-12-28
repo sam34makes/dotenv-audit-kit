@@ -1,32 +1,15 @@
 # dotenv-audit-kit
 
-Catch missing, duplicate, and unexpected `.env` keys before your app starts.
+[![CI](https://github.com/sam34makes/dotenv-audit-kit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sam34makes/dotenv-audit-kit/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/sam34makes/dotenv-audit-kit)](https://github.com/sam34makes/dotenv-audit-kit/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A small Python CLI with **zero runtime dependencies**, deterministic text/JSON
-reports, and diagnostics that omit configuration values. Runs locally or in CI.
+Check your `.env` against `.env.example` before your app starts.
 
-## Try it
-
-Requires Python 3.10 or newer. This project is not published on PyPI yet.
-Install from this repository in a virtual environment:
-
-```sh
-git clone https://github.com/sam34makes/dotenv-audit-kit.git
-cd dotenv-audit-kit
-python -m venv .venv
-# macOS / Linux
-source .venv/bin/activate
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-python -m pip install .
-
-dotenv-audit --example examples/.env.example --env examples/complete.env
-```
-
-```text
-PASS: 0 errors, 0 warnings.
-```
-
-See a deliberate failure:
+A teammate adds a key to `.env.example`, you pull, and your app breaks because your
+`.env` does not have it. This command-line tool finds missing, duplicate, and
+unexpected keys first. Reports show key names and line numbers, not values
+([details](#privacy)). It has no runtime dependencies.
 
 ```sh
 dotenv-audit --example examples/.env.example --env examples/drift.env --check-empty
@@ -40,16 +23,41 @@ ERROR env:4 [empty-value] API_TOKEN: Required key has an empty value.
 FAIL: 3 errors, 1 warning.
 ```
 
+When the files match:
+
+```sh
+dotenv-audit --example examples/.env.example --env examples/complete.env
+```
+
+```text
+PASS: 0 errors, 0 warnings.
+```
+
+Both commands use the small files in [`examples/`](examples).
+
+## Install
+
+You need Python 3.10 or newer. The tool is not on PyPI, so install it from GitHub:
+
+```sh
+python -m pip install "git+https://github.com/sam34makes/dotenv-audit-kit@v0.3.0"
+```
+
+You can also run it as a [pre-commit hook](#use-it-as-a-pre-commit-hook).
+
 ## Use it in your project
 
-Keep the required keys in a committed `.env.example`. Keep real values in a
-git-ignored `.env`, then run:
+Commit a `.env.example` that lists the required keys. Keep the real values in a
+git-ignored `.env`. Then compare them:
 
 ```sh
 dotenv-audit
+```
+
+To also fail on unexpected keys and empty values:
+
+```sh
 dotenv-audit --strict --check-empty
-dotenv-audit --example config/template.env --env config/local.env --format json
-python -m dotenv_audit --help
 ```
 
 | Option | Behavior |
@@ -78,10 +86,14 @@ finding. Malformed lines and duplicate definitions are still errors, and a key
 that is also declared in the example file stays required. Pass only the name: an
 invalid name such as `KEY=value` is a usage error that does not repeat your input.
 
-Exit codes: **0** no errors (warnings allowed), **1** audit findings, **2** input
-or command usage error. In text mode, input errors go to stderr; audit reports
-go to stdout. In JSON mode, audit reports and input errors go to stdout.
-Argparse usage errors and help/version output retain their normal text format.
+| Exit code | Meaning |
+| --- | --- |
+| 0 | No errors (warnings are allowed) |
+| 1 | The audit found errors |
+| 2 | A file could not be read, or an option is wrong |
+
+Reports go to stdout. In text mode, file errors go to stderr; with `--format json`
+they go to stdout as JSON. Wrong options always print plain text.
 
 ## Use it as a pre-commit hook
 
@@ -97,10 +109,9 @@ repos:
         args: [--allow-missing-env]
 ```
 
-Pin `rev` to a release tag or commit SHA, not a branch name; `pre-commit autoupdate`
-moves it to the newest tag.
-The hook does not receive filenames; it always checks `.env` against
-`.env.example` (pass `--env` / `--example` in `args` for other paths).
+Pin `rev` to a release tag or commit SHA, not a branch name. `pre-commit autoupdate`
+moves it to the newest tag. The hook always checks `.env` against `.env.example`; for
+other paths, pass `--env` and `--example` in `args`.
 
 `--allow-missing-env` keeps the hook from blocking commits on machines or CI
 runners that have no `.env`. The example file is still checked: a missing, empty or
@@ -192,6 +203,8 @@ your files.
 ## Develop and contribute
 
 ```sh
+git clone https://github.com/sam34makes/dotenv-audit-kit.git
+cd dotenv-audit-kit
 python -m pip install -e '.[dev]'
 python -m unittest discover -s tests -v
 ruff check .
@@ -203,8 +216,8 @@ python -m build
 See [CONTRIBUTING.md](CONTRIBUTING.md), [ROADMAP.md](ROADMAP.md), and
 [SECURITY.md](SECURITY.md). Small bug reports with fake input files are welcome.
 
-Version **0.3.0** is an alpha; see the [changelog](CHANGELOG.md). The project is independently maintained
-by [sam34makes](https://github.com/sam34makes).
+This is an alpha, so options may still change; see the [changelog](CHANGELOG.md).
+Maintained by [sam34makes](https://github.com/sam34makes).
 
 ## License
 
