@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from dotenv_audit import __version__
-from dotenv_audit.core import KEY_PATTERN, Report, audit
+from dotenv_audit.core import KEY_PATTERN, Report, audit, audit_example
 
 
 def _print_text(report: Report) -> None:
@@ -27,7 +27,13 @@ def _print_text(report: Report) -> None:
 
 
 def _input_error(source: str, error_name: str, output_format: str) -> int:
-    message = f"Unable to read {source} file ({error_name})."
+    if error_name == "FileNotFoundError":
+        message = {
+            "env": "Env file not found. Create it from the example file, or use --env PATH.",
+            "example": "Example file not found. Create it, or use --example PATH.",
+        }[source]
+    else:
+        message = f"Unable to read {source} file ({error_name})."
     if output_format == "json":
         print(
             json.dumps(
@@ -41,6 +47,14 @@ def _input_error(source: str, error_name: str, output_format: str) -> int:
     else:
         print(f"ERROR [{source}] [input-error]: {message}", file=sys.stderr)
     return 2
+
+
+def _print_report(report: Report, output_format: str) -> int:
+    if output_format == "json":
+        print(json.dumps(report.to_dict(), indent=2))
+    else:
+        _print_text(report)
+    return 0 if report.ok else 1
 
 
 def _print_skip(output_format: str) -> None:
@@ -113,6 +127,9 @@ def main(argv: list[str] | None = None) -> int:
             contents[source] = path.read_text(encoding="utf-8-sig")
         except FileNotFoundError:
             if source == "env" and args.allow_missing_env:
+                example_report = audit_example(contents["example"])
+                if not example_report.ok:
+                    return _print_report(example_report, args.format)
                 _print_skip(args.format)
                 return 0
             return _input_error(source, "FileNotFoundError", args.format)
@@ -127,8 +144,4 @@ def main(argv: list[str] | None = None) -> int:
         check_empty=args.check_empty,
         ignore_keys=args.ignore_key,
     )
-    if args.format == "json":
-        print(json.dumps(report.to_dict(), indent=2))
-    else:
-        _print_text(report)
-    return 0 if report.ok else 1
+    return _print_report(report, args.format)
