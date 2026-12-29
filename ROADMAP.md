@@ -20,16 +20,20 @@
 - `--allow-missing-env` checks the example file even without a `.env`.
 - Clearer messages for a missing env or example file.
 
+## Shipped in 0.3.1
+
+- First release on PyPI, installed and tested from both the wheel and the source
+  distribution.
+
 ## Candidates for the next release
 
 - Add fixture-based compatibility tests against common dotenv conventions,
   documenting differences before extending the parser.
 
-## Before a PyPI release
+## Before 1.0
 
-- Collect feedback from real projects and review package naming availability.
-- Confirm the supported syntax and JSON contract, prepare release notes, and
-  verify installation from both wheel and source distribution.
+- Collect feedback from real projects.
+- Confirm the supported syntax and JSON contract, so they can stay stable.
 
 Feedback determines priorities. This file is a set of proposed improvements,
 not a promise of dates or adoption.
