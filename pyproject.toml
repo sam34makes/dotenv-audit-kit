@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dotenv-audit-kit"
-version = "0.3.0"
-description = "Catch dotenv configuration drift without printing values."
+version = "0.3.1"
+description = "Check your .env against .env.example before your app starts."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
@@ -27,6 +27,7 @@ dotenv-audit = "dotenv_audit.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/sam34makes/dotenv-audit-kit"
+Changelog = "https://github.com/sam34makes/dotenv-audit-kit/blob/main/CHANGELOG.md"
 Issues = "https://github.com/sam34makes/dotenv-audit-kit/issues"
 
 [project.optional-dependencies]

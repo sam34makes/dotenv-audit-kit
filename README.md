@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/sam34makes/dotenv-audit-kit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sam34makes/dotenv-audit-kit/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/sam34makes/dotenv-audit-kit)](https://github.com/sam34makes/dotenv-audit-kit/releases)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/sam34makes/dotenv-audit-kit/blob/main/LICENSE)
 
 Check your `.env` against `.env.example` before your app starts.
 
@@ -33,14 +33,14 @@ dotenv-audit --example examples/.env.example --env examples/complete.env
 PASS: 0 errors, 0 warnings.
 ```
 
-Both commands use the small files in [`examples/`](examples).
+Both commands use the small files in [`examples/`](https://github.com/sam34makes/dotenv-audit-kit/tree/main/examples).
 
 ## Install
 
-You need Python 3.10 or newer. The tool is not on PyPI, so install it from GitHub:
+You need Python 3.10 or newer.
 
 ```sh
-python -m pip install "git+https://github.com/sam34makes/dotenv-audit-kit@v0.3.0"
+python -m pip install dotenv-audit-kit
 ```
 
 You can also run it as a [pre-commit hook](#use-it-as-a-pre-commit-hook).
@@ -98,12 +98,12 @@ they go to stdout as JSON. Wrong options always print plain text.
 ## Use it as a pre-commit hook
 
 [pre-commit](https://pre-commit.com) can install the CLI straight from this
-repository, with no PyPI release needed. Add this to `.pre-commit-config.yaml`:
+repository. Add this to `.pre-commit-config.yaml`:
 
 ```yaml
 repos:
   - repo: https://github.com/sam34makes/dotenv-audit-kit
-    rev: v0.3.0
+    rev: v0.3.1
     hooks:
       - id: dotenv-audit
         args: [--allow-missing-env]
@@ -154,7 +154,7 @@ with an empty `findings` list.
 
 An unreadable file produces `{"schema_version": 1, "ok": false, "error": {...}}`
 with error fields `code`, `source`, and `message`, and exits with 2.
-The [CI workflow](.github/workflows/ci.yml) runs a successful audit, a deliberate
+The [CI workflow](https://github.com/sam34makes/dotenv-audit-kit/blob/main/.github/workflows/ci.yml) runs a successful audit, a deliberate
 failure, unit tests, type checks, lint, and a package build.
 
 ## Supported syntax
@@ -213,12 +213,14 @@ mypy
 python -m build
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md), [ROADMAP.md](ROADMAP.md), and
-[SECURITY.md](SECURITY.md). Small bug reports with fake input files are welcome.
+See [CONTRIBUTING.md](https://github.com/sam34makes/dotenv-audit-kit/blob/main/CONTRIBUTING.md),
+[ROADMAP.md](https://github.com/sam34makes/dotenv-audit-kit/blob/main/ROADMAP.md), and
+[SECURITY.md](https://github.com/sam34makes/dotenv-audit-kit/blob/main/SECURITY.md).
+Small bug reports with fake input files are welcome.
 
-This is an alpha, so options may still change; see the [changelog](CHANGELOG.md).
+This is an alpha, so options may still change; see the [changelog](https://github.com/sam34makes/dotenv-audit-kit/blob/main/CHANGELOG.md).
 Maintained by [sam34makes](https://github.com/sam34makes).
 
 ## License
 
-[MIT](LICENSE).
+[MIT](https://github.com/sam34makes/dotenv-audit-kit/blob/main/LICENSE).

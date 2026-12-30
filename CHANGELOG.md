@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1 — 2026-12-29
+
+- First release on PyPI: `python -m pip install dotenv-audit-kit`. The tool itself
+  works the same as 0.3.0.
+
 ## 0.3.0 — 2026-12-28
 
 - Add a repeatable `--ignore-key KEY` (and `ignore_keys` in `audit()`) for
